@@ -332,15 +332,22 @@ function staIcon(s){
   const label = (s.time ? s.time + " " : "") + s.name;
   return L.divIcon({className: "sta-icon", html: '<div class="sta' + (s.stop ? " stop" : "") + '"><span class="d"></span><span class="l">' + label + "</span></div>", iconSize: [12, 12], iconAnchor: [6, 6]});
 }
-function todayStr(){
+// 旅の時刻はすべて日本時間。ブラウザが日本以外のタイムゾーンでも
+// ライブ表示がずれないよう、JSTに換算した時刻で計算する。
+function jstNow(){
   const n = new Date();
+  return new Date(n.getTime() + (540 + n.getTimezoneOffset()) * 60000);
+}
+function todayStr(){
+  const j = jstNow();
   const p = x => String(x).padStart(2, "0");
-  return n.getFullYear() + "-" + p(n.getMonth() + 1) + "-" + p(n.getDate());
+  return j.getFullYear() + "-" + p(j.getMonth() + 1) + "-" + p(j.getDate());
 }
 function liveElapsed(d){
   const [h, m] = d.startTime.split(":").map(Number);
-  const start = new Date(); start.setHours(h, m, 0, 0);
-  const mins = (Date.now() - start.getTime()) / 60000;
+  const j = jstNow();
+  const start = new Date(j.getFullYear(), j.getMonth(), j.getDate(), h, m, 0, 0);
+  const mins = (j.getTime() - start.getTime()) / 60000;
   return Math.max(0, Math.min(d.totalMinutes, mins));
 }
 function hav(a, b){
