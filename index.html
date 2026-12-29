@@ -304,6 +304,7 @@
 <script>
 const SAVE_URL = "https://gist.githubusercontent.com/noyama-shiitake/66671c83ac1baf15406187c990cc1917/raw/maru-trip-save.json";
 const PHOTO_BASE = "photos/";
+const photoUrl = (file, date) => PHOTO_BASE + file + "?v=" + String(date || "").replace(/-/g, "");
 const $ = id => document.getElementById(id);
 
 const map = L.map("map", {zoomControl: false}).setView([34.68, 135.52], 7);
@@ -529,11 +530,11 @@ function selectDay(idx, fit = true){
   });
   const ph = $("photos");
   ph.innerHTML = "";
-  const plist = day.photos || [];
+  const plist = day.status === "completed" ? (day.photos || []) : []; // planned photos are not uploaded yet
   $("photoPanel").hidden = plist.length === 0;
   plist.forEach(p => {
     const img = document.createElement("img");
-    img.src = PHOTO_BASE + p.file; img.alt = p.place; img.loading = "lazy";
+    img.src = photoUrl(p.file, day.date); img.alt = p.place; img.loading = "lazy";
     img.onclick = () => {
       if (!liveMode){
         const s = stops.find(x => x.stop && x.name === p.place);
@@ -601,7 +602,7 @@ function buildAlbum(){
   const q = SAVE.quest || {};
   albumPhotos = [];
   let total = 0;
-  SAVE.days.forEach(d => { total += (d.photos || []).length; });
+  SAVE.days.forEach(d => { if (d.status === "completed") total += (d.photos || []).length; });
   let html = '<p class="pp-lead">旅先で撮った、まるの自撮り写真です。</p>';
   html += '<div class="pp-stats">' +
     '<span class="pp-stat">📷 <b>' + total + '</b><span>枚</span></span>' +
@@ -611,14 +612,14 @@ function buildAlbum(){
   html += '<div class="pp-progress"><div class="pp-progress-head"><b>全国制覇の進捗</b><small>グッズ ' + (q.goodsCollected ?? "?") + "県・グルメのみ " + (q.gourmetOnly ?? "?") + '県</small></div>' +
     '<div class="pp-bar"><i style="width:' + pct + '%"></i></div></div>';
   SAVE.days.forEach(d => {
-    const ps = d.photos || [];
+    const ps = d.status === "completed" ? (d.photos || []) : []; // do not request planned photos (avoids cached 404s)
     if (!ps.length) return;
     html += '<section class="pp-day"><div class="pp-day-head"><h3>' + d.date.replace(/-/g, "/") + " " + d.title + '</h3><span class="pp-day-count">' + ps.length + '枚</span></div>' +
       '<p class="pp-day-sub">' + (d.routeSummary || "") + '</p><div class="pp-grid">';
     ps.forEach(p => {
       const gi = albumPhotos.length;
       albumPhotos.push({file: p.file, place: p.place, prefecture: p.prefecture, date: d.date, dayTitle: d.title});
-      html += '<button type="button" class="pp-card" data-gi="' + gi + '"><img src="' + PHOTO_BASE + p.file + '" alt="' + p.place + '" loading="lazy"><span class="pp-card-body"><span class="pp-card-place">' + p.place + '</span><span class="pp-card-pref">' + (p.prefecture || "") + '</span></span></button>';
+      html += '<button type="button" class="pp-card" data-gi="' + gi + '"><img src="' + photoUrl(p.file, d.date) + '" alt="' + p.place + '" loading="lazy"><span class="pp-card-body"><span class="pp-card-place">' + p.place + '</span><span class="pp-card-pref">' + (p.prefecture || "") + '</span></span></button>';
     });
     html += "</div></section>";
   });
@@ -628,7 +629,7 @@ function buildAlbum(){
 function openLb(i){
   lbIdx = i;
   const p = albumPhotos[i];
-  $("lbImg").src = PHOTO_BASE + p.file;
+  $("lbImg").src = photoUrl(p.file, p.date);
   $("lbPlace").textContent = p.place;
   $("lbMeta").textContent = p.date.replace(/-/g, "/") + "　" + p.dayTitle + (p.prefecture ? "（" + p.prefecture + "）" : "");
   $("lbCounter").textContent = (i + 1) + " / " + albumPhotos.length;
