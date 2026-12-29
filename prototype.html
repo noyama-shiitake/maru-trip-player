@@ -407,6 +407,7 @@ html,body{background:#0D4F72}#map{background:#0D4F72}.leaflet-container{backgrou
 "use strict";
 var SAVE_URL = "https://gist.githubusercontent.com/noyama-shiitake/d9c10da9d03a82c78fc67fdd98ea3307/raw/maru-trip-save-v2.json";
 var PHOTO_BASE = "assets/photos/";
+function photoUrl(file, date){ return PHOTO_BASE + file + "?v=" + String(date || "").replace(/-/g, ""); }
 var $ = function(id){ return document.getElementById(id); };
 var DATA = null, day = null, dayIdx = -1;
 var stationMin = [], cumDist = [], totalDist = 0;
@@ -670,11 +671,11 @@ function buildTourPanel(){
 function buildAlbum(){
   var body = $("photoPanelBody");
   var total = 0, dayCount = 0;
-  DATA.days.forEach(function(d){ if(d.photos && d.photos.length){ total += d.photos.length; dayCount++; } });
+  DATA.days.forEach(function(d){ if(d.status==="completed" && d.photos && d.photos.length){ total += d.photos.length; dayCount++; } });
   var q = DATA.quest;
   var names = q.prefectures.filter(function(p){ return p.status==="done" || p.status==="active"; }).map(function(p){ return p.name.replace(/[県府都]$/,""); });
-  var lastDate = DATA.days.filter(function(d){ return d.photos && d.photos.length; }).pop();
-  var firstDate = DATA.days.filter(function(d){ return d.photos && d.photos.length; })[0];
+  var lastDate = DATA.days.filter(function(d){ return d.status==="completed" && d.photos && d.photos.length; }).pop();
+  var firstDate = DATA.days.filter(function(d){ return d.status==="completed" && d.photos && d.photos.length; })[0];
   var h = '<div class="pp-inner"><p class="pp-lead">まるの<strong>全国ご当地ちいかわ収集の旅</strong>で撮った自撮り集です。駅に着いたとき、ホテルの前、楽しかった場所で撮った写真を、日付ごとにまとめています。</p>';
   h += '<div class="pp-stats" aria-label="アルバムの概要"><span class="pp-stat">📸 '+total+'枚 <span>の写真</span></span><span class="pp-stat">🗓️ '+dayCount+'日間 <span>'+(firstDate? fmtD(firstDate.date) : '')+'〜'+(lastDate? fmtD(lastDate.date, true) : '')+'</span></span><span class="pp-stat">🗾 '+q.collected+' / '+q.totalPrefectures+'県 <span>到達</span></span></div>';
   h += '<div class="pp-progress" aria-label="収集の進み具合"><div class="pp-progress-head"><b>ご当地収集の旅　'+q.collected+' / '+q.totalPrefectures+'県</b> <small>ご当地ちいかわ入手 '+q.goodsCollected+'県 ＋ グルメのみ '+q.gourmetOnly+'県</small></div>' +
@@ -682,11 +683,11 @@ function buildAlbum(){
     '<p class="pp-pref-list">'+names.join(" ・ ")+'</p></div>';
   var flat = [];
   DATA.days.slice().reverse().forEach(function(d){ // newest first (user 2026-12-24)
-    if(!d.photos || !d.photos.length) return;
+    if(d.status!=="completed" || !d.photos || !d.photos.length) return; // planned photos are not uploaded yet; do not request them (avoids cached 404s)
     h += '<div class="pp-day"><div class="pp-day-head"><span>'+esc(d.date)+' '+esc(d.title)+'</span><span class="pp-day-count">'+d.photos.length+'枚</span></div><div class="pp-grid">';
     d.photos.forEach(function(p){
-      var idx = flat.length; flat.push({file:p.file, place:p.place, prefecture:p.prefecture, day:d.title});
-      h += '<button type="button" class="pp-card" data-lb="'+idx+'"><img loading="lazy" src="'+PHOTO_BASE+p.file+'" alt="'+esc(p.place)+'"><span class="pp-card-body"><span class="pp-card-place">'+esc(p.place)+'</span><span class="pp-card-pref">'+esc(p.prefecture)+'</span></span></button>';
+      var idx = flat.length; flat.push({file:p.file, date:d.date, place:p.place, prefecture:p.prefecture, day:d.title});
+      h += '<button type="button" class="pp-card" data-lb="'+idx+'"><img loading="lazy" src="'+photoUrl(p.file, d.date)+'" alt="'+esc(p.place)+'"><span class="pp-card-body"><span class="pp-card-place">'+esc(p.place)+'</span><span class="pp-card-pref">'+esc(p.prefecture)+'</span></span></button>';
     });
     h += '</div></div>';
   });
@@ -701,7 +702,7 @@ var lbIdx = 0;
 function openLb(i){
   var f = window._flatPhotos; if(!f || !f.length) return;
   lbIdx = (i+f.length)%f.length;
-  $("lbImg").src = PHOTO_BASE+f[lbIdx].file;
+  $("lbImg").src = photoUrl(f[lbIdx].file, f[lbIdx].date);
   $("lbCap").textContent = f[lbIdx].place+"（"+f[lbIdx].prefecture+"）・ "+f[lbIdx].day;
   $("lbCount").textContent = (lbIdx+1)+" / "+f.length;
   $("lightbox").hidden = false;
