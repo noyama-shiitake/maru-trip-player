@@ -477,7 +477,7 @@ function elapsedNow(){
   return replayMin;
 }
 
-var HOME_CARD = {sub:"位置情報を共有中 ・ 自宅（上本町付近）", pill:"自宅にいます", next:"自宅（上本町付近）にいます", note:"次の旅程が決まると、出発に合わせてここに移動が表示されます。"};
+var HOME_CARD = {sub:"位置情報を共有中 ・ まるのおうち", pill:"まるのおうちにいます", next:"まるのおうちにいます", note:"次の旅程が決まると、出発に合わせてここに移動が表示されます。"};
 function setCard(c, moving){
   if(!c) return;
   if(c.sub) $("cardSub").textContent = c.sub;
@@ -496,7 +496,12 @@ function updateCard(m, pos){
     if(!isToday){ setCard({sub: card.waiting? card.waiting.sub : "", pill:"発車待ち", next: card.waiting? card.waiting.nextReplay : "", note: card.waiting? card.waiting.note : ""}); }
     else if(card.preStart){ setCard(card.preStart); }
     else if(card.waiting){ setCard({sub:card.waiting.sub, pill:"発車待ち", next: fillRemain(card.waiting.nextLive, 0, m), note: card.waiting.note}); }
-    else setCard(HOME_CARD);
+    else {
+      var startName = st[0][0];
+      var atHome = /まるのおうち|大阪/.test(startName) && dayIdx===0;
+      if(atHome) setCard(HOME_CARD);
+      else setCard({sub:"位置情報を共有中 ・ "+startName, pill:startName+"にいます", next:startName+"にいます ・ 今日 "+day.startTime+"発", note:"出発時刻になると、時刻表に合わせて自動で動き始めます。"});
+    }
     return;
   }
   if(m >= day.totalMinutes){
@@ -759,7 +764,7 @@ $("routeBtn").addEventListener("click", function(){
   fullLine = L.polyline(pts, {color:"#9e2b25", weight:5, opacity:0.9}).addTo(map);
   var last = DATA.days[DATA.days.length-1];
   var lp = last.stations[last.stations.length-1][0];
-  $("routeBannerText").textContent = "全行程ルートを表示中（大阪上本町 → "+lp+"）";
+  $("routeBannerText").textContent = "全行程ルートを表示中（大阪 → "+lp+"）";
   $("routeBanner").hidden = false;
   document.body.classList.add("route-view");
   map.fitBounds(fullLine.getBounds(), {padding:[30,30]});
